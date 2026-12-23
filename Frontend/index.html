@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MySic — Вход и регистрация</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>MySic</h1>
+    <p class="subtitle">Маркетплейс музыкальных товаров</p>
+
+    <div class="tabs">
+      <button id="tab-login" class="active" type="button">Вход</button>
+      <button id="tab-register" type="button">Регистрация</button>
+    </div>
+
+    <!-- Форма входа -->
+    <form id="login-form">
+      <label for="login-email">Email</label>
+      <input id="login-email" type="email" placeholder="user@mysic.com" autocomplete="email">
+
+      <label for="login-password">Пароль</label>
+      <input id="login-password" type="password" placeholder="123456" autocomplete="current-password">
+
+      <button class="primary" type="submit">Войти</button>
+      <div id="login-message" class="message"></div>
+      <div class="credits">Тестовый аккаунт: user@mysic.com / 123456</div>
+    </form>
+
+    <!-- Форма регистрации -->
+    <form id="register-form" class="hidden">
+      <label for="reg-name">Имя</label>
+      <input id="reg-name" type="text" placeholder="Ваше имя" autocomplete="name">
+
+      <label for="reg-email">Email</label>
+      <input id="reg-email" type="email" placeholder="you@example.com" autocomplete="email">
+
+      <label for="reg-password">Пароль</label>
+      <input id="reg-password" type="password" placeholder="Минимум 6 символов" autocomplete="new-password">
+
+      <button class="primary" type="submit">Зарегистрироваться</button>
+      <div id="register-message" class="message"></div>
+    </form>
+  </div>
+
+  <script src="js/auth.js"></script>
+  <script>
+    // Если уже вошли — сразу на страницу профиля
+    if (currentUser()) {
+      location.href = "profile.html";
+    }
+
+    const loginForm = document.getElementById("login-form");
+    const registerForm = document.getElementById("register-form");
+    const tabLogin = document.getElementById("tab-login");
+    const tabRegister = document.getElementById("tab-register");
+
+    function showTab(tab) {
+      const isLogin = tab === "login";
+      loginForm.classList.toggle("hidden", !isLogin);
+      registerForm.classList.toggle("hidden", isLogin);
+      tabLogin.classList.toggle("active", isLogin);
+      tabRegister.classList.toggle("active", !isLogin);
+    }
+
+    tabLogin.onclick = () => showTab("login");
+    tabRegister.onclick = () => showTab("register");
+
+    loginForm.onsubmit = (e) => {
+      e.preventDefault();
+      const result = login(
+        document.getElementById("login-email").value,
+        document.getElementById("login-password").value
+      );
+      const msg = document.getElementById("login-message");
+      msg.textContent = result.ok ? "Успешный вход..." : result.error;
+      msg.className = "message " + (result.ok ? "success" : "error");
+      if (result.ok) {
+        location.href = "profile.html";
+      }
+    };
+
+    registerForm.onsubmit = (e) => {
+      e.preventDefault();
+      const result = register(
+        document.getElementById("reg-name").value,
+        document.getElementById("reg-email").value,
+        document.getElementById("reg-password").value
+      );
+      const msg = document.getElementById("register-message");
+      if (result.ok) {
+        msg.textContent = "Аккаунт создан. Теперь войдите.";
+        msg.className = "message success";
+        showTab("login");
+        document.getElementById("login-email").value = document.getElementById("reg-email").value;
+      } else {
+        msg.textContent = result.error;
+        msg.className = "message error";
+      }
+    };
+  </script>
+</body>
+</html>
