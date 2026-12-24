@@ -2,7 +2,11 @@
 // Позже эти функции заменим на запросы к ASP.NET API.
 
 const BUILTIN_USERS = [
-  { name: "Тестовый пользователь", email: "user@mysic.com", password: "123456" },
+  {
+    name: "Тестовый пользователь",
+    email: "user@mysic.com",
+    password: "123456",
+  },
 ];
 
 const USERS_KEY = "mysic_users";
@@ -52,12 +56,16 @@ export function register(name, email, password) {
 export function login(email, password) {
   email = (email || "").trim().toLowerCase();
   const user = allUsers().find(
-    (u) => u.email.toLowerCase() === email && u.password === password
+    (u) => u.email.toLowerCase() === email && u.password === password,
   );
   if (!user) {
     return { ok: false, error: "Неверный email или пароль." };
   }
-  const session = { name: user.name, email: user.email };
+  const session = {
+    name: user.name,
+    email: user.email,
+    ...profileDetails(user.email),
+  };
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   return { ok: true, user: session };
 }
@@ -72,4 +80,27 @@ export function currentUser() {
 
 export function logout() {
   localStorage.removeItem(SESSION_KEY);
+}
+
+const PROFILE_KEY = "mysic_profiles";
+
+function getProfiles() {
+  try {
+    return JSON.parse(localStorage.getItem(PROFILE_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+
+export function updateProfile(user, changes) {
+  const profiles = getProfiles();
+  profiles[user.email] = { ...profiles[user.email], ...changes };
+  const session = { ...user, ...profiles[user.email] };
+  localStorage.setItem(PROFILE_KEY, JSON.stringify(profiles));
+  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  return session;
+}
+
+export function profileDetails(email) {
+  return getProfiles()[email] || {};
 }

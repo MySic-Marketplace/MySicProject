@@ -1,9 +1,14 @@
+import { ProductGrid } from "./WishlistPage.jsx";
+
 export default function CatalogPage() {
   return (
-    <div className="container">
+    <div className="container storefront">
       <h1>Каталог</h1>
-      <p className="subtitle">Гитары, клавишные, ударные, студия, DJ, винил и аксессуары</p>
-      <p>Раздел в разработке: здесь будут категории, фильтры и сетка товаров.</p>
+      <p className="subtitle">
+        Гитары, клавишные, ударные, студия, DJ, винил и аксессуары
+      </p>
+      <ProductGrid />
+      <p className="demo-note">Демонстрационные товары</p>
     </div>
   );
 }

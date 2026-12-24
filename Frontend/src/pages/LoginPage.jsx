@@ -62,7 +62,9 @@ export default function LoginPage({ onLogin }) {
             placeholder="user@mysic.com"
             autoComplete="email"
             value={loginData.email}
-            onChange={(e) => setLoginData({ ...loginData, email: e.target.value })}
+            onChange={(e) =>
+              setLoginData({ ...loginData, email: e.target.value })
+            }
           />
 
           <label htmlFor="login-password">Пароль</label>
@@ -72,13 +74,17 @@ export default function LoginPage({ onLogin }) {
             placeholder="123456"
             autoComplete="current-password"
             value={loginData.password}
-            onChange={(e) => setLoginData({ ...loginData, password: e.target.value })}
+            onChange={(e) =>
+              setLoginData({ ...loginData, password: e.target.value })
+            }
           />
 
           <button className="primary" type="submit">
             Войти
           </button>
-          <div className="credits">Тестовый аккаунт: user@mysic.com / 123456</div>
+          <div className="credits">
+            Тестовый аккаунт: user@mysic.com / 123456
+          </div>
         </form>
       ) : (
         <form onSubmit={handleRegister}>
@@ -109,7 +115,9 @@ export default function LoginPage({ onLogin }) {
             placeholder="Минимум 6 символов"
             autoComplete="new-password"
             value={regData.password}
-            onChange={(e) => setRegData({ ...regData, password: e.target.value })}
+            onChange={(e) =>
+              setRegData({ ...regData, password: e.target.value })
+            }
           />
 
           <button className="primary" type="submit">
