@@ -193,6 +193,36 @@ a:focus-visible,
   outline-offset: 3px;
 }
 
+.password-field {
+  position: relative;
+}
+
+.password-field input {
+  padding-right: 44px;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #555;
+}
+
+.password-toggle:hover {
+  background: transparent;
+  color: #000;
+  box-shadow: none;
+}
+
 .message {
   min-height: 18px;
   margin-top: 12px;
