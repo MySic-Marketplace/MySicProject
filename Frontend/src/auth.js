@@ -1,88 +1,106 @@
-// Заглушка вместо сервера: пользователи хранятся в коде и в localStorage.
-// Позже эти функции заменим на запросы к ASP.NET API.
+// Работа с реальным API бэкенда (ASP.NET Core).
+// В dev-режиме Vite проксирует /api на https://localhost:7268 (см. vite.config.js).
 
-const BUILTIN_USERS = [
-  {
-    name: "Тестовый пользователь",
-    email: "user@mysic.com",
-    password: "123456",
-  },
-];
-
-const USERS_KEY = "mysic_users";
+const TOKENS_KEY = "mysic_tokens";
 const SESSION_KEY = "mysic_session";
+const PROFILE_KEY = "mysic_profiles";
 
-function getStoredUsers() {
+async function apiRequest(path, { method = "GET", body } = {}) {
+  const tokens = getTokens();
+  const headers = { "Content-Type": "application/json" };
+  if (tokens?.accessToken) {
+    headers.Authorization = `Bearer ${tokens.accessToken}`;
+  }
+  const response = await fetch(`/api${path}`, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+
+  // Бэкенд возвращает ошибки и как JSON (validation problem), и как text/plain
+  const raw = await response.text();
+  let data = null;
   try {
-    return JSON.parse(localStorage.getItem(USERS_KEY)) || [];
+    data = raw ? JSON.parse(raw) : null;
   } catch {
-    return [];
+    data = raw;
   }
+
+  if (!response.ok) {
+    let error = `Ошибка запроса (${response.status})`;
+    if (typeof data === "string" && data.trim()) {
+      error = data;
+    } else if (data?.errors) {
+      error = Object.values(data.errors).flat().join("; ");
+    } else if (data?.title) {
+      error = data.title;
+    } else if (data?.message) {
+      error = data.message;
+    }
+    return { ok: false, error };
+  }
+
+  return { ok: true, data };
 }
 
-function saveStoredUsers(users) {
-  localStorage.setItem(USERS_KEY, JSON.stringify(users));
-}
-
-function allUsers() {
-  return BUILTIN_USERS.concat(getStoredUsers());
-}
-
-// Возвращает { ok: true } или { ok: false, error: "..." }
-export function register(name, email, password) {
-  name = (name || "").trim();
-  email = (email || "").trim().toLowerCase();
-  password = password || "";
-
-  if (!name || !email || !password) {
-    return { ok: false, error: "Заполните все поля." };
-  }
-  if (!email.includes("@")) {
-    return { ok: false, error: "Введите корректный email." };
-  }
-  if (password.length < 6) {
-    return { ok: false, error: "Пароль должен быть не короче 6 символов." };
-  }
-  if (allUsers().some((u) => u.email.toLowerCase() === email)) {
-    return { ok: false, error: "Пользователь с таким email уже существует." };
-  }
-
-  const users = getStoredUsers();
-  users.push({ name, email, password });
-  saveStoredUsers(users);
-  return { ok: true };
-}
-
-export function login(email, password) {
-  email = (email || "").trim().toLowerCase();
-  const user = allUsers().find(
-    (u) => u.email.toLowerCase() === email && u.password === password,
-  );
-  if (!user) {
-    return { ok: false, error: "Неверный email или пароль." };
-  }
-  const session = {
-    name: user.name,
-    email: user.email,
-    ...profileDetails(user.email),
-  };
-  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-  return { ok: true, user: session };
-}
-
-export function currentUser() {
+export function getTokens() {
   try {
-    return JSON.parse(localStorage.getItem(SESSION_KEY));
+    return JSON.parse(localStorage.getItem(TOKENS_KEY));
   } catch {
     return null;
   }
 }
 
-export function logout() {
-  localStorage.removeItem(SESSION_KEY);
+export function currentUser() {
+  try {
+    const user = JSON.parse(localStorage.getItem(SESSION_KEY));
+    return user ? { ...user, ...profileDetails(user.email) } : null;
+  } catch {
+    return null;
+  }
 }
 
-const PROFILE_KEY = "mysic_profiles";
+// Получение актуального профиля по JWT (GET /api/profile/me).
+export async function fetchMe() {
+  const result = await apiRequest("/profile/me");
+  if (!result.ok) return result;
+  // Локальные данные (аватар, телефон) храним по email из API
+  const user = { ...result.data, ...profileDetails(result.data.email) };
+  localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+  return { ok: true, user };
+}
+
+export async function register({ name, surname, lastName, email, password }) {
+  const body = {
+    Name: name.trim(),
+    Surname: surname.trim(),
+    LastName: (lastName || "").trim(),
+    Email: email.trim().toLowerCase(),
+    Password: password,
+  };
+  const result = await apiRequest("/auth/register", { method: "POST", body });
+  if (!result.ok) return result;
+  localStorage.setItem(TOKENS_KEY, JSON.stringify(result.data));
+  return fetchMe();
+}
+
+export async function login(email, password) {
+  const result = await apiRequest("/auth/login", {
+    method: "POST",
+    body: {
+      Email: email.trim().toLowerCase(),
+      Password: password,
+    },
+  });
+  if (!result.ok) return result;
+  localStorage.setItem(TOKENS_KEY, JSON.stringify(result.data));
+  return fetchMe();
+}
+
+export function logout() {
+  localStorage.removeItem(SESSION_KEY);
+  localStorage.removeItem(TOKENS_KEY);
+}
 
 function getProfiles() {
   try {

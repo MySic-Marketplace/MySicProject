@@ -4,9 +4,9 @@ export default function NotFoundPage() {
   return (
     <div className="container">
       <h1>404</h1>
-      <p className="subtitle">Такой страницы нет</p>
+      <p className="subtitle">Запрошенная страница не найдена</p>
       <Link className="button" to="/">
-        На главную
+        Перейти на главную страницу
       </Link>
     </div>
   );

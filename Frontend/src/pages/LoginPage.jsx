@@ -1,31 +1,85 @@
 import { useState } from "react";
 import { login, register } from "../auth.js";
+import PasswordInput from "../components/PasswordInput.jsx";
 
 export default function LoginPage({ onLogin }) {
   const [tab, setTab] = useState("login");
   const [message, setMessage] = useState({ text: "", type: "" });
+  const [busy, setBusy] = useState(false);
 
   const [loginData, setLoginData] = useState({ email: "", password: "" });
-  const [regData, setRegData] = useState({ name: "", email: "", password: "" });
+  const [regData, setRegData] = useState({
+    name: "",
+    surname: "",
+    lastName: "",
+    email: "",
+    password: "",
+  });
 
-  function handleLogin(e) {
+  async function handleLogin(e) {
     e.preventDefault();
-    const result = login(loginData.email, loginData.password);
+    if (!loginData.email.trim() || !loginData.password) {
+      setMessage({
+        text: "Укажите адрес электронной почты и пароль.",
+        type: "error",
+      });
+      return;
+    }
+    setBusy(true);
+    setMessage({ text: "", type: "" });
+    const result = await login(loginData.email, loginData.password);
+    setBusy(false);
     if (result.ok) {
-      setMessage({ text: "Успешный вход...", type: "success" });
+      setMessage({ text: "Вход выполнен успешно.", type: "success" });
       onLogin(result.user);
     } else {
       setMessage({ text: result.error, type: "error" });
     }
   }
 
-  function handleRegister(e) {
+  async function handleRegister(e) {
     e.preventDefault();
-    const result = register(regData.name, regData.email, regData.password);
+    const letters = /^[a-zA-Zа-яА-ЯёЁіІїЇєЄґҐ]+$/;
+    const nameFields = [
+      ["Имя", regData.name],
+      ["Фамилия", regData.surname],
+      ["Отчество", regData.lastName],
+    ];
+    for (const [label, value] of nameFields) {
+      const v = value.trim();
+      if (v.length < 2 || v.length > 25 || !letters.test(v)) {
+        setMessage({
+          text: `${label}: от 2 до 25 символов, допустимы только буквы.`,
+          type: "error",
+        });
+        return;
+      }
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regData.email.trim())) {
+      setMessage({
+        text: "Укажите корректный адрес электронной почты.",
+        type: "error",
+      });
+      return;
+    }
+    if (
+      regData.password.length < 10 ||
+      regData.password.length > 24 ||
+      !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)\S+$/.test(regData.password)
+    ) {
+      setMessage({
+        text: "Пароль должен содержать от 10 до 24 символов: заглавные и строчные латинские буквы, цифру. Пробелы не допускаются.",
+        type: "error",
+      });
+      return;
+    }
+    setBusy(true);
+    setMessage({ text: "", type: "" });
+    const result = await register(regData);
+    setBusy(false);
     if (result.ok) {
-      setMessage({ text: "Аккаунт создан. Теперь войдите.", type: "success" });
-      setTab("login");
-      setLoginData({ email: regData.email, password: "" });
+      setMessage({ text: "Регистрация завершена успешно.", type: "success" });
+      onLogin(result.user);
     } else {
       setMessage({ text: result.error, type: "error" });
     }
@@ -34,7 +88,7 @@ export default function LoginPage({ onLogin }) {
   return (
     <div className="container">
       <h1>MySic</h1>
-      <p className="subtitle">Маркетплейс музыкальных товаров</p>
+      <p className="subtitle">Специализированный маркетплейс музыкальных товаров</p>
 
       <div className="tabs">
         <button
@@ -55,11 +109,10 @@ export default function LoginPage({ onLogin }) {
 
       {tab === "login" ? (
         <form onSubmit={handleLogin}>
-          <label htmlFor="login-email">Email</label>
+          <label htmlFor="login-email">Адрес электронной почты</label>
           <input
             id="login-email"
             type="email"
-            placeholder="user@mysic.com"
             autoComplete="email"
             value={loginData.email}
             onChange={(e) =>
@@ -67,24 +120,19 @@ export default function LoginPage({ onLogin }) {
             }
           />
 
-          <label htmlFor="login-password">Пароль</label>
-          <input
+          <PasswordInput
             id="login-password"
-            type="password"
-            placeholder="123456"
-            autoComplete="current-password"
+            label="Пароль"
             value={loginData.password}
             onChange={(e) =>
               setLoginData({ ...loginData, password: e.target.value })
             }
+            autoComplete="current-password"
           />
 
-          <button className="primary" type="submit">
-            Войти
+          <button className="primary" type="submit" disabled={busy}>
+            {busy ? "Выполнение запроса..." : "Войти"}
           </button>
-          <div className="credits">
-            Тестовый аккаунт: user@mysic.com / 123456
-          </div>
         </form>
       ) : (
         <form onSubmit={handleRegister}>
@@ -92,36 +140,52 @@ export default function LoginPage({ onLogin }) {
           <input
             id="reg-name"
             type="text"
-            placeholder="Ваше имя"
-            autoComplete="name"
+            autoComplete="given-name"
             value={regData.name}
             onChange={(e) => setRegData({ ...regData, name: e.target.value })}
           />
 
-          <label htmlFor="reg-email">Email</label>
+          <label htmlFor="reg-surname">Фамилия</label>
+          <input
+            id="reg-surname"
+            type="text"
+            autoComplete="family-name"
+            value={regData.surname}
+            onChange={(e) => setRegData({ ...regData, surname: e.target.value })}
+          />
+
+          <label htmlFor="reg-lastname">Отчество</label>
+          <input
+            id="reg-lastname"
+            type="text"
+            value={regData.lastName}
+            onChange={(e) => setRegData({ ...regData, lastName: e.target.value })}
+          />
+
+          <label htmlFor="reg-email">Адрес электронной почты</label>
           <input
             id="reg-email"
             type="email"
-            placeholder="you@example.com"
             autoComplete="email"
             value={regData.email}
             onChange={(e) => setRegData({ ...regData, email: e.target.value })}
           />
 
-          <label htmlFor="reg-password">Пароль</label>
-          <input
+          <PasswordInput
             id="reg-password"
-            type="password"
-            placeholder="Минимум 6 символов"
-            autoComplete="new-password"
+            label="Пароль"
             value={regData.password}
             onChange={(e) =>
               setRegData({ ...regData, password: e.target.value })
             }
+            autoComplete="new-password"
           />
+          <div className="credits">
+            Отчество обязательно для заполнения: от 2 до 25 букв. Пароль: от 10 до 24 символов, заглавные и строчные латинские буквы, цифра, без пробелов.
+          </div>
 
-          <button className="primary" type="submit">
-            Зарегистрироваться
+          <button className="primary" type="submit" disabled={busy}>
+            {busy ? "Выполнение запроса..." : "Зарегистрироваться"}
           </button>
         </form>
       )}

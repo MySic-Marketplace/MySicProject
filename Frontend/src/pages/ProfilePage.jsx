@@ -32,7 +32,7 @@ function prepareAvatar(file) {
     };
     image.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error("Не удалось прочитать изображение."));
+      reject(new Error("Не удалось обработать изображение."));
     };
     image.src = url;
   });
@@ -45,7 +45,7 @@ export default function ProfilePage({ user, onLogout, onUpdate }) {
   function save(changes) {
     try {
       onUpdate(updateProfile(user, changes));
-      setMessage("Изменения сохранены в этом браузере.");
+      setMessage("Изменения сохранены локально в текущем браузере.");
     } catch {
       setMessage(
         "Не удалось сохранить изменения. Проверьте свободное место в браузере.",
@@ -61,30 +61,30 @@ export default function ProfilePage({ user, onLogout, onUpdate }) {
       !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
       file.size > 5 * 1024 * 1024
     ) {
-      setMessage("Выберите JPG, PNG или WebP до 5 МБ.");
+      setMessage("Допустимы изображения форматов JPG, PNG или WebP размером до 5 МБ.");
       return;
     }
     try {
       save({ avatar: await prepareAvatar(file) });
     } catch {
-      setMessage("Не удалось прочитать изображение.");
+      setMessage("Не удалось обработать изображение. Повторите попытку.");
     }
   }
 
   return (
     <div className="container">
       <h1>Личный кабинет</h1>
-      <p className="subtitle">Вы вошли в систему</p>
+      <p className="subtitle">Авторизация выполнена</p>
       <div className="avatar-editor">
         {user.avatar ? (
-          <img className="profile-avatar" src={user.avatar} alt="Ваш аватар" />
+          <img className="profile-avatar" src={user.avatar} alt="Изображение профиля" />
         ) : (
           <div className="avatar-placeholder">
             {user.name?.[0]?.toUpperCase() || "?"}
           </div>
         )}
         <label className="upload-button">
-          Добавить аватар
+          Загрузить изображение профиля
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"
@@ -93,16 +93,31 @@ export default function ProfilePage({ user, onLogout, onUpdate }) {
         </label>
         {user.avatar && (
           <button type="button" onClick={() => save({ avatar: "" })}>
-            Удалить
+            Удалить изображение
           </button>
         )}
       </div>
       <div className="profile-row">
         <b>Имя:</b> {user.name}
       </div>
+      {user.surname && (
+        <div className="profile-row">
+          <b>Фамилия:</b> {user.surname}
+        </div>
+      )}
+      {user.lastName && (
+        <div className="profile-row">
+          <b>Отчество:</b> {user.lastName}
+        </div>
+      )}
       <div className="profile-row">
         <b>Email:</b> {user.email}
       </div>
+      {user.role && (
+        <div className="profile-row">
+          <b>Роль:</b> {user.role}
+        </div>
+      )}
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -116,8 +131,11 @@ export default function ProfilePage({ user, onLogout, onUpdate }) {
           value={phone}
           onChange={(event) => setPhone(event.target.value)}
         />
+        <div className="credits">
+          Номер телефона сохраняется локально в браузере; синхронизация с сервером пока не реализована.
+        </div>
         <button type="submit" className="profile-save">
-          Сохранить телефон
+          Сохранить номер телефона
         </button>
       </form>
       <p className="message" role="status">

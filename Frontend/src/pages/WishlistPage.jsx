@@ -129,8 +129,8 @@ export function ProductGrid({ limit, favoritesOnly = false }) {
   if (favoritesOnly && !visible.length) {
     return (
       <p>
-        Пока ничего не добавлено. Нажмите на сердечко в каталоге, чтобы
-        сохранить товар.
+        Список избранного пуст. Для добавления товара нажмите на значок
+        «Избранное» в каталоге.
       </p>
     );
   }
